@@ -128,13 +128,7 @@ for (auto& frame : frames) {
 
 ### Pattern 3: Dirty documentation
 
-The documentation written by Claude often contains:
-
-- obvious information if take into account the class and methods names
-- implementation details including private fields and used data structures
-- information about how other classes in a project use documented one
-
-This is important for Claude but a visual noise for the user. Documentation should complement code and contain only important information.
+**See** [Documentation.md](../Documentation.md) for the full instruction set on writing user-focused, durable documentation that avoids typical smells.
 
 ---
 
