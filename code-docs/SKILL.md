@@ -1,74 +1,123 @@
 ---
 name: code-docs
-description: Write or review code documentation (docstrings, doc comments, module docs) that is user-focused, durable, and free of implementation details. Use when adding, improving, or reviewing documentation for functions, classes, or modules.
+description: Write or review documentation in code and config files (docstrings, doc comments, module docs, config comments). Use whenever adding, editing, or reviewing any of these, including in passing while implementing something.
 ---
 
 # Code Documentation Instruction Set
 
-## Objective
+## Why
 
-Generate or review code documentation that serves users of the code, remains durable,
-and guides usage without exposing implementation details.
+AI-written documentation tends to be noise: it restates the code, narrates how
+the code works, and grows with every edit. Noise hides facts that matter
+and makes the code harder to work with.
 
-## When to Apply These Instructions
+## Rules
 
-- Reviewing code for documentation quality
-- Adding or improving comments for functions, objects, or modules
-- Evaluating whether documentation is user-focused
-- Ensuring consistency in documentation depth
+The rules apply to every sentence, whether writing or reviewing.
 
-## Step-by-Step Instructions
+### Rule 1: None by Default, Short When Needed
+
+Before writing anything, ask: "Does this add information that isn't obvious from
+the name and signature, without reading the body? Without it, would a reader make
+a mistake or lose time?" If not, do not write it. Prefer making the code enforce a
+constraint over documenting it.
+
+When documentation is needed, keep it short. Its length follows what readers need
+to know, not the amount of code: a config key or a simple adapter needs a line or
+none. Long documentation is only for code whose users must understand how it
+works to use it correctly, and whose code is too complex to read, such as heavily
+optimized code that many people rely on. Importance alone does not justify
+length. Shorten by leaving out facts, not grammar: write full sentences.
+
+Do not shorten or remove documentation written by people that gives readers
+details they need, even when it is too long. Documentation you wrote yourself gets no
+such protection.
+
+### Rule 2: No Implementation Details
+
+Do not name:
+
+- Specific data structures or implementations
+- Libraries or frameworks, unless critical to usage
+- Algorithms, unless they directly affect behavior
+- Internal variables, callbacks, or files the reader cannot see
+
+Describe what it does instead: the outcome, not the mechanism. Do not explain why
+the design is correct; that belongs in design docs. Implementation details may go
+in plain comments, not in documentation. Comments in config files count as
+documentation.
+
+### Rule 3: No External Coupling
+
+Do not document:
+
+- Which other components use this
+- Specific use cases from other parts of the system
+- Integration examples from your codebase
+- Where a value came from
+- Past or future versions (change history, planned changes)
+- Your decisions or the conversation behind the code; tell the user instead
+
+Link only to files that are committed and stable in the repository. Never
+reference ignored or generated files (such as AI plans, notes, or scratch files)
+or work-in-progress plans and specs. Reference other documents (PDFs, external
+specs) only if they are expected to outlive the code.
+
+**Why:** Documentation goes stale when anything outside the current code changes.
+
+### Rule 4: Stay Durable
+
+Document what callers can rely on, not what the current implementation happens to
+do. "Sorts in O(N²)" is a guarantee callers plan around; "takes 2 ms" is a
+measurement that changes with the next upgrade.
+
+**Test by:** Imagining a different implementation with the same guarantees and
+checking whether the documentation still applies.
+
+### Rule 5: Be Consistent
+
+For each function signature:
+
+- Document every parameter or none.
+- If you document the return value, also document what happens when there is
+  nothing to return (error, exception, or empty result).
+
+**Why:** Inconsistency signals hidden information and confuses users about what
+they missed.
+
+## Steps
 
 ### Step 1: Identify the Audience
 
-Determine who will **use** this code:
+Determine who will **use** this code: external consumers of an API or library,
+team members integrating this component, or future maintainers extending it.
+Write for them, not for yourself.
 
-- External consumers of an API or library
-- Team members integrating this component
-- Future maintainers extending functionality
+### Step 2: Write the One Sentence
 
-Write documentation **for them**, not for yourself. Do not use documentation to explain
-your decisions, communicate with the user via standard dialogue.
+State what the component is responsible for: the problem it solves or the
+guarantee it provides. Skip it if the name already says so.
 
-### Step 2: Explain Responsibility
+### Step 3: Add What a Reader Would Get Wrong
 
-For each major component or function, write what it is responsible for:
+These are candidates, not a list to fill in. Add one only if it passes Rule 1.
 
-- What problem does it solve?
-- What is its primary purpose?
-- What guarantees does it provide?
+- Dangers: deleting this loses data
+- Special values: 0 disables the limit
+- Constraints the code cannot enforce: must match the server's port
+- Preconditions, error cases, and edge cases
+- Side effects: changes to external state, to the input, or to shared resources
+- Performance that affects how the caller uses it
+- Examples (such as doc tests) that show non-obvious usage
+- Concurrency that differs from the default
 
-### Step 3: Clarify Behavior and Conditions
-
-Document:
-
-- What the function does with its inputs
-- Any preconditions (what must be true before calling)
-- What the function returns or produces
-- Any postconditions (state after execution)
-
-**Include:** Edge cases, boundary conditions, and error scenarios.
-
-### Step 4: Flag Side Effects and State Changes
-
-Explicitly note:
-
-- Any modification to external state (files, network, databases, global variables)
-- Any modification to the input object itself
-- Any changes to shared resources visible to other callers
-
-**Why:** Users need to know if a call has costs beyond the obvious.
-
-### Step 5: Address Concurrency and Safety
-
-Assume the default: separate objects may be used from separate threads, and a
-single object must not be used concurrently without external synchronization.
-
-Document only where the code differs from this default:
+The concurrency default: separate objects may be used from separate threads, and
+a single object must not be used concurrently without external synchronization.
+Document only where the code differs:
 
 - Stronger guarantees (safe to call concurrently on the same object)
-- Weaker guarantees (hidden shared state, so even separate objects conflict; read-only
-  calls that mutate internally; calls bound to a specific thread)
+- Weaker guarantees (hidden shared state, so even separate objects conflict;
+  read-only calls that mutate internally; calls bound to a specific thread)
 - Reentrancy (unsafe to call again from a callback or recursively)
 - Async behavior (returns before the work completes or defers it)
 - Indirect callbacks (triggers listeners, events, or handlers registered elsewhere)
@@ -77,99 +126,32 @@ Document only where the code differs from this default:
 If a guarantee applies to a whole class or module, state it once there, not on
 every function.
 
-### Step 6: Note Performance Characteristics
+### Step 4: Cut
 
-Document when performance impacts usage decisions:
-
-- Time complexity or expected speed (if it matters to callers)
-- Memory usage or resource allocation (if significant)
-- Worst-case scenarios (if they differ from average)
-- Caching or optimization behavior (if it affects usage patterns)
-
-**Avoid:** Implementation details. Focus on what the caller needs to decide.
-
-### Step 7: Remove Implementation Details
-
-Delete or hide:
-
-- Specific data structure names or implementations
-- Library or framework names unless critical to usage
-- Algorithm names (unless they directly affect behavior)
-- Internal variable or file names
-
-**Replace with:** Abstract descriptions of what it does.
-Additional details are acceptable to add as plain comments, not doc comments.
-
-### Step 8: Avoid External Coupling
-
-Do **NOT** document:
-
-- Which other components use this
-- Specific use cases from other parts of the system
-- Integration examples from your codebase
-- Past or future versions (change history, planned changes); describe only the current code
-
-**References:** Link only to files that are committed and stable in the repository.
-Never reference ignored or generated files (such as AI plans, notes, or scratch
-files) or work-in-progress plans and specs. For other documents (PDFs, external
-specs), reference them only if they are versioned and expected to outlive the code.
-
-**Why:** Documentation goes stale when anything outside the current code changes.
-
-### Step 9: Check for Triviality
-
-Review each comment and ask: "Does this add information that isn't obvious from the code itself?"
-
-**Remove:** Trivial statements like "returns the value" or "gets the property"
-
-**Keep:** Context about purpose, edge cases, or non-obvious behavior
-
-**Examples:** (such as doc tests) are welcome when they show non-obvious usage.
-Do not add them for trivial cases.
-
-### Step 10: Ensure Consistency
-
-For each function signature:
-
-- Document every parameter or none.
-- If you document the return value, also document what happens when there is nothing to return (error, exception, or empty result).
-
-**Reason:** Inconsistency signals hidden information and confuses users about what they missed.
-
-### Step 11: Check for Durability
-
-Ensure documentation will remain true when:
-
-- Implementation changes
-- Dependencies upgrade
-- Performance characteristics shift
-- Internal structure reorganizes
-
-**Test by:** Imagining a different implementation and checking whether the documentation still applies.
+Check every sentence against the rules and delete what fails.
 
 ---
 
 ## Checklist
 
-Summary only, the steps above are the full rules.
+Summary only, the rules above are the full rules.
 
-- [ ] Does it explain the component's **responsibility**?
-- [ ] Does it describe **behavior and conditions** clearly?
-- [ ] Are **side effects** and state changes mentioned?
-- [ ] Are **concurrency and execution behaviors** documented only where they differ from the default?
-- [ ] Are **performance characteristics** noted (if they matter)?
-- [ ] Are implementation details **hidden or removed**?
-- [ ] Does it avoid **external coupling** (other components, other versions, unstable files)?
-- [ ] Is it free of **trivial statements** and trivial examples?
-- [ ] Is each **signature documented consistently** (all parameters or none; no-result case with the return value)?
-- [ ] Would it remain true if **implementation changed**?
+- [ ] Would a reader miss each sentence if it were gone? (Rule 1)
+- [ ] Does its length match what readers need, in full sentences? (Rule 1)
+- [ ] Is it free of implementation details? (Rule 2)
+- [ ] Does it avoid external coupling? (Rule 3)
+- [ ] Would it remain true if the implementation changed but kept its guarantees? (Rule 4)
+- [ ] Is each signature documented consistently? (Rule 5)
 
 ---
 
 ## Output Format
 
-**When writing documentation:** produce comments that follow the steps above, in the
-language's standard format (docstrings, doc comments, etc.).
+**When writing documentation:** produce the minimum documentation that passes the
+rules, often none, in the language's standard format (docstrings, doc comments,
+etc.).
 
-**When reviewing documentation:** list each violation with its location, the rule it
-breaks, and a suggested rewrite.
+**When reviewing documentation:** first write the Step 2 sentence yourself, before
+reading the existing text closely. Then check each existing sentence against it
+and Rule 1. List what to delete first, then each remaining violation with its
+location, the rule it breaks, and a suggested rewrite. Delete before rewording.
